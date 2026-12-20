@@ -11,7 +11,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'xrkxq-static-';
-const CACHE_NAME = CACHE_PREFIX + 'v1';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const STATIC_ASSET_RE = /\.(?:rpgmvp|rpgmvo|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|otf|mp3|ogg|m4a|wav|webm|mp4)$/i;
 
 self.addEventListener('install', function () {
