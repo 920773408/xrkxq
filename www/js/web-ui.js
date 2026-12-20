@@ -11,6 +11,26 @@
         window.Graphics._defaultStretchMode = function () { return true; };
     }
 
+    // RPG Maker shows its "Now Loading..." bitmap after 20 frames (~0.33s) and fades it in
+    // over the next 30 frames. On the web that flashes during short asset loads; delay it
+    // so only genuinely slow loads show it. (The engine still blocks the scene until ready.)
+    if (window.Graphics && typeof window.Graphics._paintUpperCanvas === 'function') {
+        var LOADING_DELAY_FRAMES = 45;
+        window.Graphics._paintUpperCanvas = function () {
+            this._clearUpperCanvas();
+            if (this._loadingImage && this._loadingCount >= LOADING_DELAY_FRAMES) {
+                var context = this._upperCanvas.getContext('2d');
+                var dx = (this._width - this._loadingImage.width) / 2;
+                var dy = (this._height - this._loadingImage.height) / 2;
+                var alpha = ((this._loadingCount - LOADING_DELAY_FRAMES) / 30).clamp(0, 1);
+                context.save();
+                context.globalAlpha = alpha;
+                context.drawImage(this._loadingImage, dx, dy);
+                context.restore();
+            }
+        };
+    }
+
     var enterButton = document.getElementById('xr-enter');
     var fullscreenButton = document.getElementById('xr-fullscreen');
     var statusElement = document.getElementById('xr-save-status');

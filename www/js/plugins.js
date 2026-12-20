@@ -31,7 +31,7 @@ var $plugins =
 {"name":"CustomizeConfigDefault","status":true,"description":"オプションデフォルト値設定プラグイン","parameters":{"常時ダッシュ":"OFF","コマンド記憶":"OFF","BGM音量":"100","BGS音量":"100","ME音量":"100","SE音量":"100","常時ダッシュ消去":"ON","コマンド記憶消去":"ON","BGM音量消去":"OFF","BGS音量消去":"OFF","ME音量消去":"OFF","SE音量消去":"OFF"}},
 {"name":"PictureVariableSetting","status":true,"description":"ピクチャ関連のイベント機能拡張プラグイン","parameters":{"初期値":"OFF","ピクチャ表示最大数":""}},
 {"name":"111_InputForm","status":true,"description":"ゲーム画面上にHTMLの入力フォームを表示します","parameters":{"OK Button Text":"決定","Display Cancel Button":"0","Cancel Button Text":"キャンセル","Judge Switch Interval":"100","Switch ID Selected OK":"0","Force OK Switch ID":"0","Force Cancel Switch ID":"0"}},
-{"name":"FontLoad","status":true,"description":"フォントロードプラグイン","parameters":{"フォント名1":"azuki","フォントURL1":"fonts/azuki.ttf","フォント名2":"kaku","フォントURL2":"fonts/emoir-kaku.ttf","フォント名3":"","フォントURL3":"","ロード完了まで待機":"OFF"}},
+{"name":"FontLoad","status":true,"description":"フォントロードプラグイン","parameters":{"フォント名1":"azuki","フォントURL1":"fonts/azuki.woff2","フォント名2":"kaku","フォントURL2":"fonts/emoir-kaku.ttf","フォント名3":"","フォントURL3":"","ロード完了まで待機":"OFF"}},
 {"name":"MousePointerExtend","status":true,"description":"マウスポインタ拡張プラグイン","parameters":{"形状タイプ1":"url2","スイッチ1":"102","形状タイプ2":"url3","スイッチ2":"117","形状タイプ3":"url4","スイッチ3":"115","形状タイプ4":"auto","スイッチ4":"0","形状タイプ5":"url1","スイッチ5":"101","デフォルト形状タイプ":"url1","独自画像1":"icon.png","独自画像2":"icon2.png","独自画像3":"icon3.png","独自画像4":"icon4.png","独自画像5":"","キー入力で消去":"","ポインタファイルパス":""}},
 {"name":"NoneItemNumber2","status":true,"description":"ver1.00 アイテムリストの所持数表示に制限をかけます。","parameters":{"listnum":"2","shop":"2"}},
 {"name":"Mousu_base","status":true,"description":"","parameters":{}},

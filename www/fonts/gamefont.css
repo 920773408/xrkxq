@@ -1,6 +1,6 @@
 @font-face {
     font-family: GameFont;
-    src: url("LOLITA.ttf");
+    src: url("LOLITA.woff2") format("woff2"), url("LOLITA.ttf") format("truetype");
 }
 
 .IIV::-webkit-media-controls-play-button,
