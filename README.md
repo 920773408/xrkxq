@@ -24,7 +24,8 @@
 
 ## 加载优化（Now Loading）
 
-- 游戏脚本改为 `defer` 并行下载，不再逐个串行等待 50 多个 JS 文件；
+- 46 个启用插件按原顺序合并为 `plugins-bundle.js`，不再由引擎在运行时追加 46 个 `<script>` 请求；
+- 核心库与脚本改为 `defer` 并行下载，不再逐个串行等待；
 - `LOLITA`、`azuki` 字体按游戏实际用字裁剪后转为 WOFF2（保留 TTF 回退），首次传输从约 17 MB 降到约 1.4 MB；
 - `sw.js` 用 Service Worker 缓存已经加载过的图片、音频、字体等静态资源（GitHub Pages 默认只缓存 10 分钟）；第二次打开、重复场景切换会明显更快；
 - 把原版 `Now Loading...` 的出现时机从约 0.33 秒延后到约 0.75 秒（约 1.2 秒才完全显现），短暂加载不再反复闪出；加载本身仍然会等待资源就绪；
@@ -47,6 +48,7 @@ node server.js --open
 - `www/`：游戏本体（原 `PC/www` 的副本）及网页入口、存档管理页
 - `server.js`：零依赖本地静态服务器（Range、缓存、局域网模式）
 - `tools/build-saves.js`：从 `www/save` 重新生成存档导入数据
+- `tools/build-plugins.js`：把启用的插件按顺序合并成 `www/js/plugins-bundle.js`
 - `启动网页版.bat` / `手机游玩（局域网）.bat`：Windows 启动脚本
 - `预览/`：桌面端与手机端画面截图
 - `使用说明.md`：完整使用与存档迁移说明

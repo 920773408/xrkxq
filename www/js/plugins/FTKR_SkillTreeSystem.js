@@ -1029,7 +1029,7 @@ function Scene_STS() {
         }
     })();
     var filename = current ? current.substring(current.lastIndexOf('/')+1, current.length) : '';
-    if (filename !== 'FTKR_SkillTreeSystem.js') {
+    if (filename !== 'FTKR_SkillTreeSystem.js' && filename !== 'plugins-bundle.js') {
         console.error('スキルツリープラグインのファイル名が間違っています。「FTKR_SkillTreeSystem.js」に直してください。');
         console.error('The file name of SkillTree-plugin is incorrect. Change to "FTKR_SkillTreeSystem.js".');
         return;
