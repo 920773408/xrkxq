@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#17111d">
+        <link rel="icon" href="icon/icon.png" type="image/png">
+        <link rel="stylesheet" type="text/css" href="css/web.css">
+        <title>作弊工具 · 夏日狂想曲+ 网页版</title>
+    </head>
+    <body class="xr-doc">
+        <main class="xr-doc-wrap">
+            <div class="xr-doc-top">
+                <a class="xr-back" href="index.html">返回游戏</a>
+                <span class="xr-panel-meta"><a href="saves.html">存档管理</a> · 夏日狂想曲+ 网页版</span>
+            </div>
+
+            <header>
+                <h1>作弊工具</h1>
+                <p class="xr-doc-lead">
+                    读取当前浏览器里已保存的存档物品栏，搜索物品并直接加入。这里操作的是存档文件，<strong>不包含游戏里尚未保存的进度</strong>；修改后请回到游戏刷新页面，再读取对应存档。每次修改都会记录撤销点，也可以先在 <a href="saves.html">存档管理</a> 导出备份。
+                </p>
+            </header>
+
+            <div id="toast" class="xr-toast" role="status" aria-live="polite" hidden></div>
+
+            <section class="xr-panel xr-cheat-savebar" aria-labelledby="save-title">
+                <div class="xr-panel-head">
+                    <h2 id="save-title">当前存档</h2>
+                    <span class="xr-panel-meta" id="storage-meta">正在读取存档…</span>
+                </div>
+                <div class="xr-save-controls">
+                    <div class="xr-field">
+                        <label class="xr-field-label" for="slot-select">选择要读取 / 修改的存档</label>
+                        <select id="slot-select" class="xr-select"></select>
+                    </div>
+                    <div class="xr-save-summary" id="save-summary">正在读取存档…</div>
+                    <div class="xr-toolbar xr-toolbar--end">
+                        <button id="refresh-btn" class="xr-btn xr-btn--ghost xr-btn--small" type="button">重新读取</button>
+                        <button id="undo-btn" class="xr-btn xr-btn--ghost xr-btn--small" type="button" disabled>撤销上一步</button>
+                    </div>
+                </div>
+                <p class="xr-note">
+                    默认读取最近保存的存档，也可以在这里切换。修改会直接写入所选存档；如果游戏正在另一个标签页运行，修改后请切换回游戏按 F5 刷新（游戏里未保存的进度会丢失，请先保存）。
+                </p>
+            </section>
+
+            <div class="xr-cheat-grid">
+                <section class="xr-panel xr-cheat-panel" aria-labelledby="inventory-title">
+                    <div class="xr-panel-head">
+                        <h2 id="inventory-title">当前物品栏</h2>
+                        <span class="xr-panel-meta" id="inv-summary">—</span>
+                    </div>
+                    <div class="xr-search-row">
+                        <span class="xr-search-icon" aria-hidden="true">⌕</span>
+                        <input id="inv-search" class="xr-input" type="search" placeholder="筛选当前物品栏（名称 / 描述 / ID）" autocomplete="off" aria-label="筛选当前物品栏">
+                    </div>
+                    <div id="inventory-list" class="xr-list xr-list--inventory"></div>
+                </section>
+
+                <section class="xr-panel xr-cheat-panel" aria-labelledby="search-title">
+                    <div class="xr-panel-head">
+                        <h2 id="search-title">搜索并添加</h2>
+                        <span class="xr-panel-meta" id="result-summary">输入关键词开始搜索</span>
+                    </div>
+                    <div class="xr-search-row">
+                        <span class="xr-search-icon" aria-hidden="true">⌕</span>
+                        <input id="item-search" class="xr-input" type="search" placeholder="搜索物品 / 武器 / 防具，如：咖啡、结衣、内裤、回想、独角仙、金枪鱼" autocomplete="off" aria-label="搜索可添加的物品">
+                    </div>
+                    <div class="xr-chips" id="type-chips" role="group" aria-label="按类型筛选"></div>
+                    <p class="xr-section-sub" id="search-hint">支持按名称、描述和 ID 搜索，多个关键词用空格分隔。</p>
+                    <div id="result-list" class="xr-list"></div>
+                </section>
+            </div>
+
+            <p class="xr-doc-foot">物品数量上限为 99（与原版游戏一致）。所有修改只发生在这个浏览器里，不会上传到服务器。</p>
+        </main>
+
+        <script src="js/web-saves.js"></script>
+        <script src="js/libs/lz-string.js"></script>
+        <script src="js/cheats.js"></script>
+    </body>
+</html>
