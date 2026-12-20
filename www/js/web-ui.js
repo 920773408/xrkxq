@@ -37,6 +37,10 @@
     var warningElement = document.getElementById('xr-gate-warn');
     var gateOpen = true;
     var SLOT_COUNT = 6;
+    var gameReady = false;
+    var readyPoll = null;
+    var readyStartedAt = Date.now();
+    var readyWarned = false;
 
     function showWarning(message) {
         if (!warningElement) return;
@@ -168,8 +172,75 @@
         fullscreenButton.textContent = fullscreenElement() ? '退出全屏' : '全屏';
     }
 
+    function gameIsReady() {
+        try {
+            if (!window.SceneManager || !SceneManager._scene || !SceneManager.isCurrentSceneStarted) return false;
+            if (!SceneManager.isCurrentSceneStarted()) return false;
+            if (SceneManager._scene.constructor.name === 'Scene_Boot') return false;
+
+            // The title is a map event (map 57): it fades in the artwork over several
+            // seconds and only installs the menu click handlers near the end. Until the
+            // interpreter finished and pictures 5-8 exist, clicking would miss / bounce
+            // the player onto RPG Maker's Now Loading screen.
+            if (window.$gameMap && typeof $gameMap.mapId === 'function' && $gameMap.mapId() === 57 && window.$gameScreen) {
+                var interpreterRunning = false;
+                try {
+                    interpreterRunning = !!(window.$gameMap._interpreter && $gameMap._interpreter.isRunning && $gameMap._interpreter.isRunning());
+                } catch (err) {
+                    interpreterRunning = false;
+                }
+                var menuPicturesReady = !!($gameScreen.picture(5) && $gameScreen.picture(6) && $gameScreen.picture(7) && $gameScreen.picture(8));
+                return !interpreterRunning && menuPicturesReady;
+            }
+            return true;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function markGameReady() {
+        if (gameReady) return;
+        gameReady = true;
+        if (readyPoll) {
+            window.clearInterval(readyPoll);
+            readyPoll = null;
+        }
+        enterButton.disabled = false;
+        enterButton.textContent = '进入游戏';
+        enterButton.classList.remove('xr-btn--loading');
+        enterButton.removeAttribute('aria-busy');
+        enterButton.title = '';
+        refreshSaveStatus();
+    }
+
+    function checkGameReady() {
+        if (gameReady) return;
+        if (gameIsReady()) {
+            markGameReady();
+            return;
+        }
+        if (!readyWarned && Date.now() - readyStartedAt > 25000) {
+            readyWarned = true;
+            showWarning('游戏资源仍在载入。首次打开需要下载素材；如果长时间没有响应，请检查网络后刷新页面。');
+        }
+    }
+
+    function startReadyWatch() {
+        if (gameReady) {
+            markGameReady();
+            return;
+        }
+        if (readyPoll) window.clearInterval(readyPoll);
+        readyPoll = window.setInterval(checkGameReady, 250);
+        checkGameReady();
+    }
+
     function enterGame() {
         if (!gateOpen) return;
+        if (!gameReady) {
+            if (statusElement) statusElement.textContent = '游戏还在载入，请稍等…';
+            return;
+        }
         gateOpen = false;
         unlockAudio();
         lockLandscapeIfMobile();
@@ -184,7 +255,15 @@
         }
     }
 
+    // Keep the gate visible (and block the Enter key) until the title scene has actually
+    // started. Otherwise clicking early drops the player onto RPG Maker's Now Loading screen.
+    enterButton.disabled = true;
+    enterButton.textContent = '正在载入…';
+    enterButton.classList.add('xr-btn--loading');
+    enterButton.setAttribute('aria-busy', 'true');
+    enterButton.title = '首次访问需要下载游戏资源，请稍候';
     enterButton.addEventListener('click', enterGame);
+    startReadyWatch();
 
     if (fullscreenButton) {
         var fsSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled ||
@@ -262,6 +341,8 @@
             gate.classList.remove('xr-gate--leaving');
             updateFullscreenLabel();
             refreshSaveStatus();
+            if (gameIsReady()) markGameReady();
+            else startReadyWatch();
         }
     });
 })();
