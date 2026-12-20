@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+        <meta name="theme-color" content="#17111d">
+        <link rel="icon" href="icon/icon.png" type="image/png">
+        <link rel="apple-touch-icon" href="icon/icon.png">
+        <link rel="stylesheet" type="text/css" href="fonts/gamefont.css">
+        <link rel="stylesheet" type="text/css" href="css/web.css">
+        <title>夏日狂想曲+ v2.02 · 网页版</title>
+    </head>
+    <body style="background-color: black">
+        <div id="xr-gate" role="dialog" aria-modal="true" aria-labelledby="xr-gate-title">
+            <div class="xr-gate-sun" aria-hidden="true"></div>
+            <div class="xr-gate-card">
+                <div class="xr-gate-kicker">SUMMER RHAPSODY · WEB EDITION</div>
+                <h1 id="xr-gate-title">夏日狂想曲<span>+</span></h1>
+                <p class="xr-gate-sub">～乡间的难忘回忆～</p>
+                <div class="xr-gate-rule" aria-hidden="true"></div>
+                <div class="xr-gate-actions">
+                    <button id="xr-enter" class="xr-btn xr-btn--primary" type="button">进入游戏</button>
+                    <button id="xr-fullscreen" class="xr-btn xr-btn--ghost" type="button">全屏</button>
+                </div>
+                <p class="xr-gate-hint">电脑：方向键移动　Z / 空格 确认　X / Esc 取消<br>手机：点按操作，建议横屏游玩</p>
+                <div class="xr-gate-links">
+                    <a href="saves.html">存档管理</a>
+                    <span class="xr-dot" aria-hidden="true">·</span>
+                    <span id="xr-save-status">正在准备存档…</span>
+                </div>
+                <p id="xr-gate-warn" class="xr-gate-warn" hidden></p>
+            </div>
+            <div class="xr-gate-foot">本地网页版 · 进度保存在当前浏览器</div>
+        </div>
+        <noscript>这个网页版需要启用 JavaScript 才能运行。</noscript>
+        <script type="text/javascript" src="js/web-saves.js"></script>
+        <script type="text/javascript" src="js/libs/pixi.js"></script>
+        <script type="text/javascript" src="js/libs/pixi-tilemap.js"></script>
+        <script type="text/javascript" src="js/libs/pixi-picture.js"></script>
+        <script type="text/javascript" src="js/libs/fpsmeter.js"></script>
+        <script type="text/javascript" src="js/libs/lz-string.js"></script>
+        <script type="text/javascript" src="js/libs/iphone-inline-video.browser.js"></script>
+        <script type="text/javascript" src="js/rpg_core.js"></script>
+        <script type="text/javascript" src="js/rpg_managers.js"></script>
+        <script type="text/javascript" src="js/rpg_objects.js"></script>
+        <script type="text/javascript" src="js/rpg_scenes.js"></script>
+        <script type="text/javascript" src="js/rpg_sprites.js"></script>
+        <script type="text/javascript" src="js/rpg_windows.js"></script>
+        <script type="text/javascript" src="js/plugins.js"></script>
+        <script type="text/javascript" src="js/main.js"></script>
+        <script type="text/javascript" src="js/web-ui.js"></script>
+    </body>
+</html>

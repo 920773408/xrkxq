@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#17111d">
+        <link rel="icon" href="icon/icon.png" type="image/png">
+        <link rel="stylesheet" type="text/css" href="css/web.css">
+        <title>存档管理 · 夏日狂想曲+ 网页版</title>
+    </head>
+    <body class="xr-doc">
+        <main class="xr-doc-wrap">
+            <div class="xr-doc-top">
+                <a class="xr-back" href="index.html">返回游戏</a>
+                <span class="xr-panel-meta">夏日狂想曲+ 网页版</span>
+            </div>
+
+            <header>
+                <h1>存档管理</h1>
+                <p class="xr-doc-lead">
+                    网页版的进度保存在当前浏览器里，不会自动同步到其他设备。换浏览器、换地址或清除站点数据前，请先导出备份。修改存档后，回到游戏页面刷新一次即可读取。
+                </p>
+            </header>
+
+            <div id="toast" class="xr-toast" role="status" aria-live="polite" hidden></div>
+
+            <section class="xr-panel" aria-labelledby="slots-title">
+                <div class="xr-panel-head">
+                    <h2 id="slots-title">当前浏览器存档</h2>
+                    <span class="xr-panel-meta" id="storage-meta">正在读取…</span>
+                </div>
+                <div class="xr-slots" id="slots"></div>
+                <div class="xr-toolbar">
+                    <button id="export-btn" class="xr-btn xr-btn--primary xr-btn--small" type="button">导出全部存档</button>
+                    <button id="import-btn" class="xr-btn xr-btn--ghost xr-btn--small" type="button">导入备份 / 原版存档</button>
+                    <button id="restore-btn" class="xr-btn xr-btn--ghost xr-btn--small" type="button">恢复初始原版存档</button>
+                    <button id="clear-btn" class="xr-btn xr-btn--danger xr-btn--small" type="button">清空存档</button>
+                    <input id="file-input" type="file" accept=".json,.rpgsave,.bak,application/json" hidden>
+                </div>
+                <p class="xr-note">
+                    导出的 JSON 备份包含 6 个绘画日记位、系统设置、全局记录与共享进度，可在同版本网页版之间迁移。也可以单独导入原 PC 版的
+                    <code>file1.rpgsave</code>～<code>file6.rpgsave</code>、<code>global.rpgsave</code>、<code>config.rpgsave</code>、<code>common.rpgsave</code>。
+                    “恢复初始原版存档”会还原制作网页版时从原 PC 存档迁移过来的 5 个进度。
+                </p>
+            </section>
+
+            <p class="xr-doc-foot">存档只保存在浏览器本地。只要使用同一个浏览器、同一个访问地址，下次打开仍在。</p>
+        </main>
+
+        <script src="js/web-saves.js"></script>
+        <script src="js/libs/lz-string.js"></script>
+        <script>
+            (function () {
+                'use strict';
+
+                var SLOT_COUNT = 6;
+                var slotsElement = document.getElementById('slots');
+                var metaElement = document.getElementById('storage-meta');
+                var toastElement = document.getElementById('toast');
+                var fileInput = document.getElementById('file-input');
+                var exportButton = document.getElementById('export-btn');
+                var importButton = document.getElementById('import-btn');
+                var restoreButton = document.getElementById('restore-btn');
+                var clearButton = document.getElementById('clear-btn');
+                var toastTimer = null;
+                var globalInfoCache = null;
+
+                function getGlobalInfo() {
+                    if (globalInfoCache) return globalInfoCache;
+                    try {
+                        var raw = localStorage.getItem('RPG Global');
+                        if (raw && window.LZString) {
+                            globalInfoCache = JSON.parse(window.LZString.decompressFromBase64(raw));
+                        }
+                    } catch (err) {
+                        globalInfoCache = null;
+                    }
+                    return globalInfoCache;
+                }
+
+                function formatTimestamp(value) {
+                    var date = new Date(Number(value));
+                    if (isNaN(date.getTime())) return '';
+                    function pad(n) { return n < 10 ? '0' + n : String(n); }
+                    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+                }
+
+                function isSaveKey(key) {
+                    return /^RPG (?:File\d+(?:bak)?|Global(?:bak)?|Config(?:bak)?|Common(?:bak)?)$/.test(key);
+                }
+
+                function hasStorage() {
+                    try {
+                        var probe = '__xrkxq_storage_test__';
+                        localStorage.setItem(probe, '1');
+                        localStorage.removeItem(probe);
+                        return true;
+                    } catch (err) {
+                        return false;
+                    }
+                }
+
+                function showToast(message, isError) {
+                    if (!toastElement) return;
+                    window.clearTimeout(toastTimer);
+                    toastElement.textContent = message;
+                    toastElement.hidden = false;
+                    toastElement.classList.toggle('xr-toast--error', !!isError);
+                    toastTimer = window.setTimeout(function () {
+                        toastElement.hidden = true;
+                    }, 6500);
+                }
+
+                function el(tag, className, text) {
+                    var node = document.createElement(tag);
+                    if (className) node.className = className;
+                    if (text !== undefined && text !== null) node.textContent = text;
+                    return node;
+                }
+
+                function formatPlaytime(frames) {
+                    var seconds = Math.max(0, Math.floor((Number(frames) || 0) / 60));
+                    var hours = Math.floor(seconds / 3600);
+                    var minutes = Math.floor((seconds % 3600) / 60);
+                    if (hours > 0) {
+                        return hours + ' 小时' + (minutes > 0 ? ' ' + minutes + ' 分钟' : '');
+                    }
+                    if (minutes > 0) {
+                        return minutes + ' 分钟';
+                    }
+                    if (seconds > 0) {
+                        return seconds + ' 秒';
+                    }
+                    return '不足 1 分钟';
+                }
+
+                function readSlot(slot) {
+                    var key = 'RPG File' + slot;
+                    var raw = null;
+                    try {
+                        raw = localStorage.getItem(key);
+                    } catch (err) {
+                        return { error: String(err) };
+                    }
+                    if (raw === null) return null;
+                    var result = { size: raw.length };
+                    try {
+                        if (window.LZString) {
+                            var json = window.LZString.decompressFromBase64(raw);
+                            var data = JSON.parse(json);
+                            if (data && data.system) {
+                                result.playtime = formatPlaytime(data.system._framesOnSave);
+                                result.saveCount = Number(data.system._saveCount) || 0;
+                            }
+                        }
+                    } catch (err) {
+                        result.previewError = true;
+                    }
+                    var globalInfo = getGlobalInfo();
+                    var meta = globalInfo && globalInfo[slot];
+                    if (meta) {
+                        if (meta.playtime) result.playtimeText = String(meta.playtime);
+                        if (typeof meta.timestamp === 'number') result.timestamp = meta.timestamp;
+                    }
+                    return result;
+                }
+
+                function renderSlots() {
+                    if (!slotsElement) return;
+                    globalInfoCache = null;
+                    slotsElement.textContent = '';
+                    var used = 0;
+                    var i;
+                    for (i = 1; i <= SLOT_COUNT; i++) {
+                        var info = readSlot(i);
+                        var card = el('div', 'xr-slot xr-slot--' + (info ? 'filled' : 'empty'));
+                        var top = el('div', 'xr-slot-top');
+                        top.appendChild(el('span', 'xr-slot-name', '绘画日记 ' + i));
+                        top.appendChild(el('span', 'xr-slot-badge', info ? '已有进度' : '空'));
+                        card.appendChild(top);
+
+                        var detail;
+                        if (!info) {
+                            detail = '空存档位';
+                        } else if (info.error) {
+                            detail = '读取失败：' + info.error;
+                        } else {
+                            used++;
+                            var parts = [];
+                            if (info.playtimeText) parts.push('游戏时间 ' + info.playtimeText);
+                            else if (info.playtime) parts.push('游玩约 ' + info.playtime);
+                            if (info.timestamp) {
+                                var savedAt = formatTimestamp(info.timestamp);
+                                if (savedAt) parts.push('保存于 ' + savedAt);
+                            }
+                            if (info.saveCount) parts.push('第 ' + info.saveCount + ' 次保存');
+                            if (!parts.length) parts.push(info.previewError ? '存档已占用（无法预览）' : '存档已占用');
+                            parts.push(Math.max(1, Math.round(info.size / 1024)) + ' KB');
+                            detail = parts.join(' · ');
+                        }
+                        card.appendChild(el('div', 'xr-slot-detail', detail));
+                        slotsElement.appendChild(card);
+                    }
+                    if (metaElement) {
+                        metaElement.textContent = '已使用 ' + used + ' / ' + SLOT_COUNT + ' 个存档位';
+                    }
+                }
+
+                function collectAllSaves() {
+                    var result = {};
+                    for (var i = 0; i < localStorage.length; i++) {
+                        var key = localStorage.key(i);
+                        if (key && isSaveKey(key)) {
+                            result[key] = localStorage.getItem(key);
+                        }
+                    }
+                    return result;
+                }
+
+                function stamp() {
+                    var now = new Date();
+                    function pad(n) { return n < 10 ? '0' + n : String(n); }
+                    return now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes());
+                }
+
+                function exportSaves() {
+                    var saves = collectAllSaves();
+                    if (!Object.keys(saves).length) {
+                        showToast('当前浏览器里没有可导出的存档。', true);
+                        return;
+                    }
+                    var payload = {
+                        format: 'xrkxq-web-saves',
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        saves: saves
+                    };
+                    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                    var url = URL.createObjectURL(blob);
+                    var link = document.createElement('a');
+                    link.href = url;
+                    link.download = '夏日狂想曲-网页版存档备份-' + stamp() + '.json';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+                    showToast('已导出存档备份（' + Object.keys(saves).length + ' 项）。');
+                }
+
+                function keyForRpgSaveFile(fileName) {
+                    var name = String(fileName || '').split(/[\\/]/).pop();
+                    var backup = false;
+                    if (/\.bak$/i.test(name)) {
+                        backup = true;
+                        name = name.slice(0, -4);
+                    }
+                    var key = null;
+                    if (/^config\.rpgsave$/i.test(name)) key = 'RPG Config';
+                    else if (/^global\.rpgsave$/i.test(name)) key = 'RPG Global';
+                    else if (/^common\.rpgsave$/i.test(name)) key = 'RPG Common';
+                    else {
+                        var match = /^file(\d+)\.rpgsave$/i.exec(name);
+                        if (match) key = 'RPG File' + Number(match[1]);
+                    }
+                    return key ? key + (backup ? 'bak' : '') : null;
+                }
+
+                function applyImportedSaves(saves, sourceLabel) {
+                    var keys = Object.keys(saves);
+                    if (!keys.length) {
+                        showToast('文件里没有可识别的存档。', true);
+                        return false;
+                    }
+                    for (var i = 0; i < keys.length; i++) {
+                        if (!isSaveKey(keys[i]) || typeof saves[keys[i]] !== 'string') {
+                            showToast('存档格式不正确，未写入任何数据。', true);
+                            return false;
+                        }
+                    }
+                    for (var j = 0; j < keys.length; j++) {
+                        localStorage.setItem(keys[j], saves[keys[j]].trim());
+                    }
+                    try { localStorage.setItem('XRKXQ_SAVE_IMPORT_V1', '1'); } catch (err) { /* ignore */ }
+                    renderSlots();
+                    showToast('已导入' + (sourceLabel ? ' ' + sourceLabel : '') + '（' + keys.length + ' 项）。回到游戏页面刷新后读取。');
+                    return true;
+                }
+
+                function handleImportFile(file) {
+                    if (!file) return;
+                    if (!hasStorage()) {
+                        showToast('浏览器禁用了本地存储，无法导入存档。', true);
+                        return;
+                    }
+                    var name = file.name || '';
+                    var lower = name.toLowerCase();
+                    var reader = file.text ? file.text() : null;
+                    if (!reader) {
+                        showToast('当前浏览器不支持读取本地文件，请换用新版 Chrome / Edge。', true);
+                        return;
+                    }
+
+                    if (lower.endsWith('.json')) {
+                        reader.then(function (text) {
+                            var payload;
+                            try {
+                                payload = JSON.parse(text);
+                            } catch (err) {
+                                showToast('JSON 备份文件无法解析。', true);
+                                return;
+                            }
+                            var saves = payload && payload.saves && typeof payload.saves === 'object' ? payload.saves : null;
+                            if (!saves) {
+                                showToast('这不是有效的网页版存档备份文件。', true);
+                                return;
+                            }
+                            applyImportedSaves(saves, '备份');
+                        }).catch(function (err) {
+                            showToast('读取文件失败：' + err, true);
+                        });
+                        return;
+                    }
+
+                    var key = keyForRpgSaveFile(name);
+                    if (!key) {
+                        showToast('无法识别这个文件名。请导入导出的 JSON 备份，或原版的 rpgsave 文件。', true);
+                        return;
+                    }
+                    reader.then(function (text) {
+                        var value = text.trim();
+                        if (!value) {
+                            showToast('这个存档文件是空的。', true);
+                            return;
+                        }
+                        try {
+                            var decoded = window.LZString ? window.LZString.decompressFromBase64(value) : 'ok';
+                            if (!decoded) throw new Error('empty');
+                        } catch (err) {
+                            showToast('这个 rpgsave 文件无法解密，可能已损坏。', true);
+                            return;
+                        }
+                        var saves = {};
+                        saves[key] = value;
+                        applyImportedSaves(saves, name);
+                    }).catch(function (err) {
+                        showToast('读取文件失败：' + err, true);
+                    });
+                }
+
+                function restoreOriginalSaves() {
+                    if (!hasStorage()) {
+                        showToast('浏览器禁用了本地存储，无法恢复存档。', true);
+                        return;
+                    }
+                    var originals = window.__XRKXQ_SAVES__ || {};
+                    var keys = Object.keys(originals);
+                    if (!keys.length) {
+                        showToast('没有可恢复的初始存档数据。', true);
+                        return;
+                    }
+                    if (!window.confirm('恢复初始原版存档会覆盖当前浏览器里的所有存档，确定继续吗？')) return;
+                    for (var i = localStorage.length - 1; i >= 0; i--) {
+                        var key = localStorage.key(i);
+                        if (key && isSaveKey(key)) localStorage.removeItem(key);
+                    }
+                    for (var j = 0; j < keys.length; j++) {
+                        localStorage.setItem(keys[j], originals[keys[j]]);
+                    }
+                    localStorage.setItem('XRKXQ_SAVE_IMPORT_V1', '1');
+                    renderSlots();
+                    showToast('已恢复初始原版存档（' + keys.length + ' 项）。回到游戏页面刷新后读取。');
+                }
+
+                function clearSaves() {
+                    if (!hasStorage()) {
+                        showToast('浏览器禁用了本地存储，无法清空存档。', true);
+                        return;
+                    }
+                    if (!window.confirm('确定清空当前浏览器里的全部存档吗？此操作无法撤销，建议先导出备份。')) return;
+                    for (var i = localStorage.length - 1; i >= 0; i--) {
+                        var key = localStorage.key(i);
+                        if (key && isSaveKey(key)) localStorage.removeItem(key);
+                    }
+                    try { localStorage.setItem('XRKXQ_SAVE_IMPORT_V1', '1'); } catch (err) { /* ignore */ }
+                    renderSlots();
+                    showToast('已清空当前浏览器存档。可以点击“恢复初始原版存档”还原初始进度。');
+                }
+
+                function disableActions(message) {
+                    [exportButton, importButton, restoreButton, clearButton].forEach(function (button) {
+                        if (button) button.disabled = true;
+                    });
+                    if (metaElement) metaElement.textContent = '浏览器存储不可用';
+                    showToast(message, true);
+                }
+
+                if (!hasStorage()) {
+                    disableActions('浏览器禁用了本地存储，存档管理不可用。请关闭无痕模式或换一个浏览器。');
+                    renderSlots();
+                } else {
+                    renderSlots();
+                    exportButton.addEventListener('click', exportSaves);
+                    importButton.addEventListener('click', function () { fileInput.click(); });
+                    restoreButton.addEventListener('click', restoreOriginalSaves);
+                    clearButton.addEventListener('click', clearSaves);
+                    fileInput.addEventListener('change', function () {
+                        var file = fileInput.files && fileInput.files[0];
+                        fileInput.value = '';
+                        handleImportFile(file);
+                    });
+                    window.addEventListener('storage', renderSlots);
+                }
+            })();
+        </script>
+    </body>
+</html>
